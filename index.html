@@ -115,6 +115,7 @@ const nbJ = (a, b) => Math.round((T0(b) - T0(a)) / 864e5);
 const jourNom = d => new Date(T0(d) + 432e5).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const moisNom = (ym, court) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5) - 1, 15)).toLocaleDateString('fr-FR', { month: court ? 'short' : 'long', year: court ? '2-digit' : 'numeric', timeZone: 'UTC' });
 const AJD = new Date().toLocaleDateString('sv');
+const demiJour = k => k.slice(11) === '00:00' ? addD(k.slice(0, 10), -1) : k.slice(0, 10);
 const tip = t => ` data-tip="${esc(t)}" tabindex="0"`;
 const quant = (a, p) => { const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * p, lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo) };
 const sum = a => a.reduce((x, y) => x + y, 0);
@@ -163,20 +164,6 @@ function ajuster(pts, a) {
 const prevoir = (M, T, s = {}) => Math.min(M.a + M.b * (s.f ?? 1) * Math.max(0, M.Tb - (s.dTb || 0) - T), M.max);
 const chauffage = (M, T) => M.b * Math.max(0, M.Tb - T);
 
-// ---------- décomposition de la courbe de charge ----------
-function decomposer(C) {
-  const pts = Object.entries(C).sort(), v = pts.map(p => p[1]);
-  if (pts.length < 96) return null;
-  const bas = v.filter(x => x < 200), base = bas.length ? quant(bas, 0.5) : 50;
-  const pal = v.filter(x => x >= 1200 && x < 1800), H = pal.length ? quant(pal, 0.5) : 1500;
-  const parts = pts.map(([d, w]) => {
-    const fond = Math.min(w, base), chauf = Math.min(Math.max(w - base, 0), H), surplus = Math.max(w - base - H, 0);
-    const h = +d.slice(11, 13), nuit = (h > 0 && h <= 8) || d.slice(11) === '00:00';
-    return { d, w, fond, chauf, ecs: nuit ? surplus : 0, jour: nuit ? 0 : surplus };
-  });
-  return { pts: parts, base, H };
-}
-
 async function demarrer() {
   let D, C = {};
   try { D = await getJSON('donnees.json') } catch (e) { $('#entete').textContent = 'Les relevés sont momentanément indisponibles. Réessayez plus tard.'; return }
@@ -210,9 +197,10 @@ async function demarrer() {
   // modèle : jours de la location en priorité (c'est le comportement de l'usage actuel)
   const ptsLoc = loc.filter(([d]) => T[d] != null).map(([d, k]) => [T[d], k]);
   const ptsTous = tous.filter(([d]) => T[d] != null).map(([d, k]) => [T[d], k]);
-  const dec = decomposer(C);
-  // shortcut: sans courbe de charge, hors-chauffage fixé à 4 kWh/j ; à revoir si l'été donne des relevés sans chauffage
-  const horsChauf = dec ? sum(dec.pts.map(p => p.fond + p.ecs + p.jour)) / 2000 / (dec.pts.length / 48) : 4;
+  // hors chauffage = jours sans chauffage (moyenne ≥ 17 °C, ou juin–septembre sans météo) ; le reste est la PAC et l'appoint
+  const ete = tous.filter(([d]) => T[d] != null ? T[d] >= 17 : ['06', '07', '08', '09'].includes(d.slice(5, 7))).map(x => x[1]);
+  // shortcut: sans jours d'été dans l'historique, 14 kWh/j (mesuré l'été 2026) ; se recale tout seul dès qu'il y en a
+  const horsChauf = ete.length >= 20 ? moyenne(ete) : 14, fondEte = ete.length >= 20 ? quant(ete, .1) : 10;
   const M = ajuster(ptsLoc.length >= 14 ? ptsLoc : ptsTous, horsChauf);
 
   // ---------- résumé ----------
@@ -294,41 +282,53 @@ async function demarrer() {
   // demi-heure c (0 à 47) du jour d : clé de courbe.json (horodatée à la FIN de la mesure), heure de début, heure de fin
   const demi = (d, c) => { const h = (c + 1) / 2, fin = String(Math.floor(h)).padStart(2, '0') + (h % 1 ? ':30' : ':00');
     return [c === 47 ? addD(d, 1) + ' 00:00' : `${d} ${fin}`, String(Math.floor(c / 2)).padStart(2, '0') + (c % 2 ? ':30' : ':00'), c === 47 ? '24:00' : fin] };
-  if (dec) {
-    const jc = [...new Set(dec.pts.filter(p => p.d.slice(11) !== '00:00').map(p => p.d.slice(0, 10)))].sort();
-    const derniers = jc.slice(-7), sel = dec.pts.filter(p => derniers.includes(p.d.slice(0, 10)));
-    const e = k => sum(sel.map(p => p[k])) / 2000, nj = derniers.length;
-    const tot = e('w'), cuisson = Math.min(e('jour'), 0.8 * nj), ecs = e('ecs') + e('jour') - cuisson, frigo = Math.min(e('fond'), 0.5 * nj);
-    const postes = [['Chauffage électrique', e('chauf'), 'var(--chauf)'], ["Ballon d'eau chaude", ecs, 'var(--ecs)'], ['Cuisson (plaques, micro-ondes)', cuisson, 'var(--ecs)'], ['Veilles et petits appareils', e('fond') - frigo, 'var(--fond)'], ['Réfrigérateur', frigo, 'var(--fond)']];
-    const hChauf = sel.filter(p => p.chauf > dec.H * 0.8).length / 2 / nj;
-    $('#usagesTxt').textContent = `Le compteur mesure la puissance toutes les 30 minutes. Sur les ${nj} derniers jours mesurés (${fr(derniers[0])} au ${fr(derniers.at(-1))}) : ${kw(tot, 0)}. Le radiateur (~${(dec.H / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kW) a tourné à pleine puissance environ ${hChauf.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} h par jour. Heures creuses (22 h–6 h) : ${pct(sum(sel.filter(p => estHC(p.d)).map(p => p.w)) / sum(sel.map(p => p.w)) * 100)} de la consommation ; coût réel au tarif HC/HP : ${eur(sum(sel.map(p => p.w / 2000 * (estHC(p.d) ? PRIX_HC : PRIX_HP))))} sur ces ${nj} jours.`;
-    $('#usages1').innerHTML = `<div class="scroll"><table><tr><th>Usage</th><th class="n">Par jour</th><th class="n">Part</th><th class="n">Coût / mois</th></tr>${postes.map(([n, k]) => `<tr><td>${n}</td><td class="n">${kw(k / nj)}</td><td class="n">${pct(k / tot * 100)}</td><td class="n">${eur0(k / nj * 30 * prix)}</td></tr>`).join('')}</table></div>`;
-    // journée type empilée
-    const prof = {}; sel.forEach(p => { const h = p.d.slice(11); (prof[h] ||= [0, 0, 0]); prof[h][0] += p.fond / nj; prof[h][1] += p.chauf / nj; prof[h][2] += (p.ecs + p.jour) / nj });
+  const jc = [...new Set(Object.keys(C).filter(k => k.slice(11) !== '00:00').map(k => k.slice(0, 10)))].sort();
+  if (jc.length >= 2) {
+    const derniers = jc.slice(-7), nj = derniers.length, sel = Object.entries(C).filter(([k]) => derniers.includes(demiJour(k)));
+    const tot = sum(sel.map(x => x[1])) / 2000;
+    // ballon thermodynamique : relance au passage en heures creuses (22 h–1 h), au-dessus du niveau de 20 h 30–22 h
+    const ballon = sum(derniers.map(d => { const ref = moyenne(['20:30', '21:00', '21:30', '22:00'].map(h => C[`${d} ${h}`]).filter(v => v != null));
+      return sum(['22:30', '23:00', '23:30'].map(h => C[`${d} ${h}`]).concat(['00:00', '00:30', '01:00'].map(h => C[`${addD(d, 1)} ${h}`])).filter(v => v != null).map(v => Math.max(v - ref, 0))) / 2000 }));
+    const hc = Math.min(horsChauf * nj, tot), chauf = tot - hc, b = Math.min(ballon, hc), fond = Math.min(Math.max(fondEte * nj - b, 0), hc - b), ponct = hc - b - fond;
+    const postes = [
+      ['Chauffage : pompe à chaleur + radiateur d\'appoint', chauf, 'var(--chauf)', 'ce qui dépasse la consommation des jours d\'été'],
+      ['Ballon thermodynamique (relance de 22 h)', b, 'var(--ecs)', 'la hausse au passage en heures creuses'],
+      ['Fond permanent : 7 imprimantes 3D, informatique, Freebox, VMC, réfrigérateur, absorbeur d\'humidité', fond, 'var(--fond)', 'les jours d\'été les plus sobres'],
+      ['Usages ponctuels : lave-linge, sèche-linge, lave-vaisselle, cuisson, éclairage, impressions longues', ponct, 'var(--prev)', 'le reste']];
+    $('#usagesTxt').textContent = `Le compteur ne mesure que le total, toutes les 30 minutes : ces parts sont des estimations. Sur les ${nj} derniers jours mesurés (${fr(derniers[0])} au ${fr(derniers.at(-1))}) : ${kw(tot, 0)}, dont ${pct(sum(sel.filter(([k]) => estHC(k)).map(x => x[1])) / 2000 / tot * 100)} en heures creuses ; coût réel au tarif HC/HP : ${eur(sum(sel.map(([k, w]) => w / 2000 * (estHC(k) ? PRIX_HC : PRIX_HP))))}. Référence hors chauffage : ${kw(horsChauf)} par jour, mesurée sur ${ete.length} jours d'été.`;
+    $('#usages1').innerHTML = `<div class="scroll"><table><tr><th>Usage</th><th class="n">Par jour</th><th class="n">Part</th><th class="n">Coût / mois</th><th>Estimé à partir de</th></tr>${postes.map(([n, k, , m]) => `<tr><td style="white-space:normal">${n}</td><td class="n">${kw(k / nj)}</td><td class="n">${pct(k / tot * 100)}</td><td class="n">${eur0(k / nj * 30 * prix)}</td><td class="sub" style="white-space:normal">${m}</td></tr>`).join('')}</table></div>
+      <h3>Repères par appareil (ordres de grandeur, pas des mesures)</h3><div class="scroll"><table><tr><th>Appareil</th><th>Puissance typique</th><th class="n">Par jour d'usage</th></tr>${[
+        ['Pompe à chaleur', '0,5 à 3 kW selon le froid', 'voir « Chauffage » ci-dessus'], ['Radiateur d\'appoint', '1 à 2 kW', '1,5 kWh par heure à fond'],
+        ['Ballon thermodynamique', '0,3 à 0,6 kW (pompe), 1,5 à 2 kW (résistance d\'appoint)', '1,5 à 3 kWh'],
+        ['Imprimante 3D FDM (×5)', '0,1 à 0,2 kW en impression (plateau chauffant)', '2 à 4 kWh chacune si elle imprime 24 h/24'],
+        ['Imprimante 3D résine (×2)', '0,05 à 0,15 kW', '1 à 2 kWh chacune en impression continue'],
+        ['Absorbeur d\'humidité', '0,2 à 0,4 kW', '2 à 6 kWh s\'il tourne en continu'], ['PC fixe + 2 écrans', '0,15 à 0,4 kW', '1 à 3 kWh'],
+        ['PC portables (2 ou 3)', '0,03 à 0,06 kW chacun', '0,2 à 0,4 kWh chacun'], ['Freebox', '0,01 à 0,03 kW', '0,3 à 0,6 kWh'],
+        ['VMC', '0,02 à 0,05 kW', '0,5 à 1 kWh'], ['Réfrigérateur', '0,1 kW par intermittence', '0,5 à 1 kWh'],
+        ['Lave-linge', '2 kW (chauffe)', '0,5 à 1 kWh par cycle'], ['Sèche-linge', '2 à 2,5 kW', '2 à 4 kWh par cycle'], ['Lave-vaisselle', '2 kW (chauffe)', '1 à 1,5 kWh par cycle']
+      ].map(([a, w, j]) => `<tr><td>${a}</td><td style="white-space:normal">${w}</td><td class="n" style="white-space:normal">${j}</td></tr>`).join('')}</table></div>`;
+    // journée type : puissance moyenne par demi-heure, heures creuses en vert
+    const prof = {}; sel.forEach(([k, w]) => { const h = k.slice(11); (prof[h] ||= []).push(w) });
     const heures = Object.keys(prof).sort((a, b) => (a === '00:00') - (b === '00:00') || a.localeCompare(b));
-    const W = 880, Hh = 220, B = Hh - 22, max = Math.max(...heures.map(h => sum(prof[h]))) * 1.1, bw = (W - 44) / heures.length, cols = ['var(--fond)', 'var(--chauf)', 'var(--ecs)'], noms = ['Fond permanent', 'Chauffage', 'Ballon et cuisson'];
-    let g = [0, 500, 1000, 1500, 2000, 2500].filter(v => v <= max).map(v => { const y = B - v / max * (B - 10); return `<line x1="44" x2="${W}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="38" y="${y + 4}" text-anchor="end">${v}</text>` }).join('') + '<text x="0" y="10">W</text>';
-    heures.forEach((h, i) => { let y = B; const x = 48 + i * bw; prof[h].forEach((v, k) => { if (v < 1) return; const hh = v / max * (B - 10); y -= hh;
-      g += `<rect x="${x}" y="${y}" width="${bw - 2}" height="${Math.max(hh - 1, .5)}" fill="${cols[k]}"${tip(`Demi-heure finissant à ${h} : ${noms.map((n, j) => `${n} ${Math.round(prof[h][j])} W`).join(' · ')}`)}/>` });
-      if (i % 4 === 3) g += `<text x="${x + bw / 2}" y="${Hh - 4}" text-anchor="middle">${h.slice(0, 2)} h</text>` });
-    $('#usages2').innerHTML = `<h3>Une journée type (moyenne des ${nj} derniers jours)</h3>` + legende(noms.map((n, k) => [cols[k], n])) + `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Puissance moyenne par demi-heure">${g}</svg>`;
+    $('#usages2').innerHTML = `<h3>Une journée type (moyenne des ${nj} derniers jours)</h3>` + legende([['var(--fond)', 'Heures creuses (22 h–6 h)'], ['var(--elec)', 'Heures pleines']]) +
+      barres(heures.map(h => { const w = moyenne(prof[h]); return { v: w, color: estHC('x'.repeat(11) + h) ? 'var(--fond)' : 'var(--elec)', tick: h.endsWith(':00') && +h.slice(0, 2) % 3 === 0 ? `${+h.slice(0, 2)} h` : '', tip: `Demi-heure finissant à ${h} : ${Math.round(w)} W en moyenne (de ${Math.min(...prof[h])} à ${Math.max(...prof[h])} W)` } }), { H: 220, unite: 'W', pasTick: 1 });
     // carte de chaleur : 28 derniers jours
-    const jh = jc.slice(-28), cw = (W - 70) / 48, ch = 16;
+    const W = 880, jh = jc.slice(-28), cw = (W - 70) / 48, ch = 16, wMax = Math.max(...Object.values(C));
     let hm = '';
     jh.forEach((d, r) => { hm += `<text x="0" y="${r * ch + 12}">${fr(d).slice(0, 5)}</text>`;
       for (let c = 0; c < 48; c++) { const [key, , hh] = demi(d, c); const v = C[key];
-        if (v == null) continue; const t = Math.min(v / 2800, 1);
+        if (v == null) continue; const t = Math.min(v / wMax, 1);
         hm += `<rect x="${70 + c * cw}" y="${r * ch}" width="${cw - 1}" height="${ch - 2}" rx="2" fill="color-mix(in oklab, var(--elec) ${Math.round(6 + t * 94)}%, var(--seq0))"${tip(`${fr(d)} ${hh} : ${v} W`)}/>` } });
     for (let h = 0; h <= 21; h += 3) hm += `<text x="${70 + (h * 2) * cw}" y="${jh.length * ch + 13}">${h} h</text>`;
-    $('#usages3').innerHTML = `<h3>Puissance demi-heure par demi-heure</h3><p class="sub">Clair : radiateur coupé. Foncé : radiateur, ballon et cuisson en même temps (jusqu'à ${Math.max(...sel.map(p => p.w))} W).</p><div class="scroll"><svg viewBox="0 0 ${W} ${jh.length * ch + 18}" style="min-width:600px" role="img" aria-label="Carte de la puissance par demi-heure">${hm}</svg></div>`;
+    $('#usages3').innerHTML = `<h3>Puissance demi-heure par demi-heure</h3><p class="sub">Clair : seul le fond permanent tourne. Foncé : plusieurs gros appareils en même temps (jusqu'à ${wMax} W). La bande foncée de 22 h correspond à la relance du ballon.</p><div class="scroll"><svg viewBox="0 0 ${W} ${jh.length * ch + 18}" style="min-width:600px" role="img" aria-label="Carte de la puissance par demi-heure">${hm}</svg></div>`;
     // une journée au choix, demi-heure par demi-heure
     $('#usages4').innerHTML = `<h3>Ma consommation jour par jour, par demi-heure</h3><label class="sub">Journée : <select id="jourSel">${[...jc].reverse().map(d => `<option value="${d}">${jourNom(d)}</option>`).join('')}</select></label><p class="sub" id="jourTxt"></p><div id="jourGraph"></div>`;
     const afficherJour = () => {
       const d = $('#jourSel').value, rows = [];
-      for (let c = 0; c < 48; c++) { const [key, de, a] = demi(d, c), w = C[key], k = w == null ? 0 : w / 2000;
-        rows.push({ v: k, color: 'var(--elec)', tick: c % 2 ? '' : `${c / 2} h`, tip: w == null ? `${de}–${a} : pas de mesure` : `${de}–${a} : ${kw(k, 2)} · ${eur(k * prix)} (${w} W en moyenne)` }) }
-      const tot = sum(rows.map(r => r.v)), manque = rows.filter(r => r.tip.endsWith('pas de mesure')).length;
-      $('#jourTxt').textContent = `${kw(tot)} soit ${eur(tot * prix)} sur la journée${manque ? ` (${manque} demi-heure${manque > 1 ? 's' : ''} sans mesure)` : ''}. Survolez ou touchez une barre pour le détail.`;
+      for (let c = 0; c < 48; c++) { const [key, de, a] = demi(d, c), w = C[key], k = w == null ? 0 : w / 2000, p = estHC(key) ? PRIX_HC : PRIX_HP;
+        rows.push({ v: k, color: estHC(key) ? 'var(--fond)' : 'var(--elec)', tick: c % 2 ? '' : `${c / 2} h`, tip: w == null ? `${de}–${a} : pas de mesure` : `${de}–${a} : ${kw(k, 2)} · ${eur(k * p)} (${w} W en moyenne)` }) }
+      const tot = sum(rows.map(r => r.v)), cout = sum(rows.map((r, c) => r.v * (estHC(demi(d, c)[0]) ? PRIX_HC : PRIX_HP))), manque = rows.filter(r => r.tip.endsWith('pas de mesure')).length;
+      $('#jourTxt').textContent = `${kw(tot)} soit ${eur(cout)} sur la journée${manque ? ` (${manque} demi-heure${manque > 1 ? 's' : ''} sans mesure)` : ''}. Vert : heures creuses. Survolez ou touchez une barre pour le détail.`;
       $('#jourGraph').innerHTML = barres(rows, { H: 220, pasTick: 6, max: Math.max(.5, ...rows.map(r => r.v)) * 1.1 });
     };
     $('#jourSel').addEventListener('change', afficherJour);
@@ -359,7 +359,7 @@ async function demarrer() {
   // ---------- méthode ----------
   $('#methodeTxt').innerHTML = `<p>Consommation : compteur Linky du logement, relevés journaliers et courbe au pas de 30 minutes transmis par Enedis (via Conso API), mis à jour chaque matin. Prix : ${prix.toLocaleString('fr-FR')} € TTC le kWh${ABO ? ` et abonnement de ${eur(ABO)} par mois` : ''} (tarif du contrat, à mettre à jour s'il change). Météo : Open-Meteo (prévisions à 16 jours, archives depuis ${anClim - 29}).</p>
     ${M ? `<p>Modèle : au-dessous de ${deg(M.Tb)} de température moyenne extérieure, chaque degré en moins ajoute ${kw(M.b)} par jour ; hors chauffage, le logement consomme environ ${kw(M.a)} par jour. Ce modèle explique ${pct(M.r2 * 100)} des variations d'un jour à l'autre ; le reste dépend des réglages et de la présence. Il est recalculé chaque jour avec vos relevés.</p>` : ''}
-    <p>La répartition par usage est déduite de la forme de la courbe (le compteur ne mesure que le total) : fond permanent, palier du radiateur, puis ballon (la nuit) et cuisson (en journée). Ce sont des estimations.</p>`;
+    <p>Répartition par usage : le compteur ne mesure que le total. Le chauffage est ce qui dépasse la consommation moyenne des jours d'été ; le ballon, la hausse au passage en heures creuses à 22 h ; le fond permanent, les jours d'été les plus sobres. Ce sont des estimations : le ballon thermodynamique consomme un peu plus en hiver, ce qui gonfle légèrement la part du chauffage.</p>`;
 }
 demarrer();
 
