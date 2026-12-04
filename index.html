@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Conso Trouville</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Mise en page : une colonne lisible, navigation collante, résumé puis prévisions, puis analyse et historique, puis compte */
+:root{color-scheme:light;--bg:#f2f4f6;--surface:#fff;--ink:#15202b;--ink2:#5a6672;--line:#dde3e8;--grid:#ebeff2;
+  --elec:#257de0;--prev:#f47230;--band:#f4723033;--avant:#9aa9b8;--chauf:#257de0;--ecs:#f47230;--fond:#00b894;
+  --ok:#1d7a46;--due:#b3412e;--seq0:#e8f0fa;
+  --f-titre:"Space Grotesk",system-ui,sans-serif;--f-texte:Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1317;--surface:#172027;--ink:#e7ecf0;--ink2:#9ba8b3;--line:#29333c;--grid:#212a32;
+  --elec:#338ced;--prev:#e76624;--band:#e7662440;--avant:#5f6f7e;--chauf:#338ced;--ecs:#e76624;--fond:#00a888;--ok:#3fbf75;--due:#ef7a63;--seq0:#1b2733}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1317;--surface:#172027;--ink:#e7ecf0;--ink2:#9ba8b3;--line:#29333c;--grid:#212a32;
+  --elec:#338ced;--prev:#e76624;--band:#e7662440;--avant:#5f6f7e;--chauf:#338ced;--ecs:#e76624;--fond:#00a888;--ok:#3fbf75;--due:#ef7a63;--seq0:#1b2733}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-texte)}
+.wrap{max-width:920px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.wrap{padding-block:26px 6px}
+h1,h2,h3{font-family:var(--f-titre);text-wrap:balance;margin:0}
+h1{font-size:28px;line-height:1.2}h2{font-size:20px}h3{font-size:15px;margin:16px 0 6px}
+.sub{color:var(--ink2);font-size:13px;margin:4px 0 10px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
+nav a{white-space:nowrap;color:var(--ink2);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:999px}
+nav a:hover,nav a:focus-visible{background:var(--surface);color:var(--ink);outline:none}
+main.wrap{padding-block:6px 60px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px;min-width:0;scroll-margin-top:60px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.kpi span{display:block;color:var(--ink2);font-size:13px}
+.kpi b{display:block;font-family:var(--f-titre);font-size:26px;font-variant-numeric:tabular-nums;line-height:1.3}
+.kpi small{color:var(--ink2);font-size:12px}
+.due{color:var(--due)}.ok{color:var(--ok)}
+ul.faits{margin:8px 0 0;padding-left:20px}ul.faits li{margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--ink2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+td.n,th.n{text-align:right}
+tr.avant td{color:var(--ink2)}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--ink2);font:11px var(--f-texte)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.sim label{display:block;font-size:14px;margin:12px 0 4px}
+.sim input[type=range]{width:100%;accent-color:var(--elec)}
+.sim .val{font-family:var(--f-titre);font-weight:700}
+.resultat{border:1px solid var(--line);border-radius:12px;padding:14px}
+.resultat b{font-family:var(--f-titre);font-size:30px;display:block;color:var(--ok)}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink2)}
+a{color:var(--elec)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;padding:6px 8px;border-radius:6px;opacity:0;max-width:280px;z-index:20}
+.attente{color:var(--ink2);font-style:italic}
+select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="tip" role="tooltip"></div>
+<header class="wrap">
+  <h1>Électricité du 16 rue Winston Churchill, Trouville-sur-Mer</h1>
+  <p class="sub" id="entete">Chargement des relevés…</p>
+</header>
+<nav aria-label="Sections"><div class="wrap">
+  <a href="#resume">Résumé</a><a href="#prevision">16 jours</a><a href="#annee">12 mois</a><a href="#simulateur">Simulateur</a>
+  <a href="#usages">Usages</a><a href="#historique">Historique</a><a href="#sobriete">Sobriété</a><a href="#methode">Méthode</a>
+</div></nav>
+<main class="wrap">
+  <section id="resume"><h2>En bref</h2><div class="kpis" id="kpis"></div><ul class="faits" id="faits"></ul></section>
+  <section id="prevision"><h2>Les 16 prochains jours</h2><p class="sub" id="prevTxt"></p><div id="prevGraph"></div><div class="scroll" id="prevTab"></div></section>
+  <section id="annee"><h2>Les 12 prochains mois</h2><p class="sub" id="anneeTxt">Calcul à partir de 30 ans de météo à Trouville…</p><div id="anneeGraph"></div><div class="scroll" id="anneeTab"></div></section>
+  <section id="simulateur"><h2>Simulateur d'économies</h2><p class="sub">Déplacez les curseurs : le calcul refait la projection des 12 prochains mois avec vos nouveaux réglages.</p>
+    <div class="grid2 sim">
+      <div>
+        <label for="sConsigne">Baisser la température de consigne de <span class="val" id="vConsigne">0</span> °C</label>
+        <input type="range" id="sConsigne" min="0" max="4" step="0.5" value="0">
+        <label for="sNuit">Couper ou baisser le chauffage <span class="val" id="vNuit">0</span> h par nuit</label>
+        <input type="range" id="sNuit" min="0" max="10" step="1" value="0">
+        <label for="sAbs">Jours d'absence par semaine (chauffage en hors-gel) : <span class="val" id="vAbs">0</span></label>
+        <input type="range" id="sAbs" min="0" max="7" step="1" value="0">
+        <label><input type="checkbox" id="sRideaux"> Rideaux épais fermés le soir, bas de porte (≈ −5 % de chauffage)</label>
+      </div>
+      <div class="resultat" id="simRes"><span class="attente">En attente de la météo…</span></div>
+    </div></section>
+  <section id="usages"><h2>Où part l'électricité</h2><p class="sub" id="usagesTxt"></p><div id="usages1"></div><div id="usages2"></div><div id="usages3"></div><div id="usages4"></div></section>
+  <section id="historique"><h2>Tout l'historique du compteur</h2><p class="sub" id="histoTxt"></p><div id="histoGraph"></div><div class="scroll" id="histoTab"></div><h3>Par année (abonnement compris)</h3><div class="scroll" id="anTab"></div></section>
+  <section id="sobriete"><h2>Mon indice de sobriété</h2><p class="sub">Chaque semaine, la consommation réelle comparée à ce que la météo laissait prévoir. Sous 100 % : vous avez consommé moins que prévu pour le temps qu'il a fait.</p><div id="sobGraph"></div></section>
+  <section id="methode"><h2>Méthode et sources</h2><div class="sub" id="methodeTxt" style="font-size:14px"></div></section>
+</main>
+<script>
+const LAT = 49.37, LON = 0.08;   // Trouville-sur-Mer
+const ABO = 0;   // abonnement en € TTC par mois (à mettre à jour si le tarif change)
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r2 = x => Math.round(x * 100) / 100;
+const eur = x => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const eur0 = x => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const kw = (x, d = 1) => x.toLocaleString('fr-FR', { maximumFractionDigits: d }) + ' kWh';
+const deg = x => x.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' °C';
+const pct = x => Math.round(x).toLocaleString('fr-FR') + ' %';
+const fr = d => d.slice(0, 10).split('-').reverse().join('/');
+const T0 = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const addD = (s, n) => new Date(T0(s) + n * 864e5).toISOString().slice(0, 10);
+const nbJ = (a, b) => Math.round((T0(b) - T0(a)) / 864e5);
+const jourNom = d => new Date(T0(d) + 432e5).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const moisNom = (ym, court) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5) - 1, 15)).toLocaleDateString('fr-FR', { month: court ? 'short' : 'long', year: court ? '2-digit' : 'numeric', timeZone: 'UTC' });
+const AJD = new Date().toLocaleDateString('sv');
+const tip = t => ` data-tip="${esc(t)}" tabindex="0"`;
+const quant = (a, p) => { const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * p, lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo) };
+const sum = a => a.reduce((x, y) => x + y, 0);
+const moyenne = a => a.length ? sum(a) / a.length : 0;
+const getJSON = async u => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json() };
+
+// ---------- graphiques (SVG à l'échelle, couleurs par jeton) ----------
+function barres(rows, { H = 220, unite = 'kWh', pasTick, max } = {}) {
+  const W = 880, L = 44, B = H - 24;
+  max = max || Math.max(5, ...rows.map(r => r.hi ?? r.v)) * 1.08;
+  const step = max > 600 ? 200 : max > 150 ? 50 : max > 60 ? 20 : max > 25 ? 10 : max > 6 ? 5 : max > 2 ? 1 : max > 1 ? .5 : .25;
+  let g = '';
+  for (let k = 0; k <= max; k += step) { const y = B - k / max * (B - 10); g += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${k.toLocaleString('fr-FR')}</text>` }
+  g += `<text x="0" y="10">${unite}</text>`;
+  const bw = (W - L - 4) / rows.length, pas = pasTick || Math.ceil(rows.length / 14);
+  rows.forEach((r, i) => {
+    const x = L + 4 + i * bw, w = Math.max(bw - (bw > 6 ? 3 : 1), 1), h = Math.max(r.v / max * (B - 10), r.v > 0 ? 1 : 0);
+    if (r.hi != null) { const y1 = B - r.hi / max * (B - 10), y0 = B - r.lo / max * (B - 10);
+      g += `<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(y0 - y1, 1)}" rx="3" fill="var(--band)"/>` }
+    g += `<rect x="${x}" y="${B - h}" width="${w}" height="${h}" rx="${w > 6 ? 3 : 1}" fill="${r.color}"${tip(r.tip)}/>`;
+    if (r.tick && (i % pas === 0)) g += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle">${r.tick}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graphique en barres (${unite})">${g}</svg>`;
+}
+const legende = items => `<div class="legend">${items.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`;
+
+// ---------- modèle conso ~ température (degrés-jours) ----------
+// a = consommation hors chauffage (kWh/j), mesurée sur la courbe de charge : quelques semaines d'hiver
+// ne suffisent pas à l'estimer par régression (tous les jours sont chauffés)
+function ajuster(pts, a) {
+  let best = null;
+  for (let Tb = 14; Tb <= 18; Tb += 0.5) {   // au-delà de 18 °C de moyenne, on ne chauffe plus (base des degrés-jours)
+    const xs = pts.map(p => Math.max(0, Tb - p[0])), ys = pts.map(p => p[1] - a), sxx = sum(xs.map(x => x * x));
+    if (sxx < 1e-6) continue;
+    const b = sum(xs.map((x, i) => x * ys[i])) / sxx, sse = sum(xs.map((x, i) => (ys[i] - b * x) ** 2));
+    if (b > 0 && (!best || sse < best.sse)) best = { Tb, a, b, sse };
+  }
+  if (!best) return null;
+  best.sig = Math.sqrt(best.sse / Math.max(pts.length - 2, 1));
+  best.max = Math.max(...pts.map(p => p[1])) * 1.15;
+  const my = moyenne(pts.map(p => p[1])), sst = sum(pts.map(p => (p[1] - my) ** 2));
+  best.r2 = sst ? 1 - best.sse / sst : 0;
+  return best;
+}
+// s : scénario { dTb (°C de consigne en moins), f (facteur sur le chauffage) }
+const prevoir = (M, T, s = {}) => Math.min(M.a + M.b * (s.f ?? 1) * Math.max(0, M.Tb - (s.dTb || 0) - T), M.max);
+const chauffage = (M, T) => M.b * Math.max(0, M.Tb - T);
+
+// ---------- décomposition de la courbe de charge ----------
+function decomposer(C) {
+  const pts = Object.entries(C).sort(), v = pts.map(p => p[1]);
+  if (pts.length < 96) return null;
+  const bas = v.filter(x => x < 200), base = bas.length ? quant(bas, 0.5) : 50;
+  const pal = v.filter(x => x >= 1200 && x < 1800), H = pal.length ? quant(pal, 0.5) : 1500;
+  const parts = pts.map(([d, w]) => {
+    const fond = Math.min(w, base), chauf = Math.min(Math.max(w - base, 0), H), surplus = Math.max(w - base - H, 0);
+    const h = +d.slice(11, 13), nuit = (h > 0 && h <= 8) || d.slice(11) === '00:00';
+    return { d, w, fond, chauf, ecs: nuit ? surplus : 0, jour: nuit ? 0 : surplus };
+  });
+  return { pts: parts, base, H };
+}
+
+async function demarrer() {
+  let D, C = {};
+  try { D = await getJSON('donnees.json') } catch (e) { $('#entete').textContent = 'Les relevés sont momentanément indisponibles. Réessayez plus tard.'; return }
+  try { C = await getJSON('courbe.json') } catch (e) {}
+  const prix = D.prixKwh, debut = D.debut;
+  const tous = Object.entries(D.conso).sort();
+  const loc = tous.slice(-365);
+  const dernier = tous.at(-1)[0];
+  $('#entete').textContent = `Propriétaire occupant · relevés Linky jusqu'au ${fr(dernier)} · ${prix.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} € TTC le kWh${ABO ? ` + abonnement ${eur(ABO)} par mois` : ''} · mise à jour le ${fr(D.maj)}`;
+
+  // ---------- météo ----------
+  const T = {}, Tmin = {}, Tmax = {}, prevu = new Set();
+  const premier = tous[0][0];
+  const archiveFin = addD(AJD, -6);
+  const urlPrev = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=temperature_2m_mean,temperature_2m_min,temperature_2m_max&past_days=92&forecast_days=16&timezone=Europe%2FParis`;
+  const anClim = +AJD.slice(0, 4) - 1;
+  const urlClim = `https://archive-api.open-meteo.com/v1/archive?latitude=${LAT}&longitude=${LON}&start_date=${anClim - 29}-01-01&end_date=${anClim}-12-31&daily=temperature_2m_mean&timezone=Europe%2FParis`;
+  const pClim = getJSON(urlClim).catch(() => null);   // 30 ans : chargé en parallèle
+  try {
+    if (premier < addD(AJD, -85)) {
+      const a = await getJSON(`https://archive-api.open-meteo.com/v1/archive?latitude=${LAT}&longitude=${LON}&start_date=${premier}&end_date=${archiveFin}&daily=temperature_2m_mean,temperature_2m_min,temperature_2m_max&timezone=Europe%2FParis`);
+      a.daily.time.forEach((d, i) => { if (a.daily.temperature_2m_mean[i] != null) { T[d] = a.daily.temperature_2m_mean[i]; Tmin[d] = a.daily.temperature_2m_min[i]; Tmax[d] = a.daily.temperature_2m_max[i] } });
+    }
+  } catch (e) {}
+  try {
+    const f = await getJSON(urlPrev);
+    f.daily.time.forEach((d, i) => { if (f.daily.temperature_2m_mean[i] != null) { T[d] = f.daily.temperature_2m_mean[i]; Tmin[d] = f.daily.temperature_2m_min[i]; Tmax[d] = f.daily.temperature_2m_max[i]; if (d > dernier) prevu.add(d) } });
+  } catch (e) {}
+
+  // modèle : jours de la location en priorité (c'est le comportement de l'usage actuel)
+  const ptsLoc = loc.filter(([d]) => T[d] != null).map(([d, k]) => [T[d], k]);
+  const ptsTous = tous.filter(([d]) => T[d] != null).map(([d, k]) => [T[d], k]);
+  const dec = decomposer(C);
+  // shortcut: sans courbe de charge, hors-chauffage fixé à 4 kWh/j ; à revoir si l'été donne des relevés sans chauffage
+  const horsChauf = dec ? sum(dec.pts.map(p => p.fond + p.ecs + p.jour)) / 2000 / (dec.pts.length / 48) : 4;
+  const M = ajuster(ptsLoc.length >= 14 ? ptsLoc : ptsTous, horsChauf);
+
+  // ---------- résumé ----------
+  const moisC = dernier.slice(0, 7), duMois = loc.filter(([d]) => d.startsWith(moisC)), kMois = sum(duMois.map(x => x[1]));
+  const finMois = new Date(Date.UTC(+moisC.slice(0, 4), +moisC.slice(5), 0)).toISOString().slice(0, 10);
+  const moy7 = moyenne(tous.slice(-7).map(x => x[1])), moy7p = moyenne(tous.slice(-14, -7).map(x => x[1]));
+  const reste = [], jFin = nbJ(dernier, finMois);
+  for (let i = 1; i <= jFin; i++) { const d = addD(dernier, i); reste.push(M && T[d] != null ? prevoir(M, T[d]) : moy7) }
+  const estim = kMois + sum(reste);
+  const an12 = tous.slice(-365), k12 = sum(an12.map(x => x[1])), mois12 = an12.length / 365 * 12;
+  // même mois l'an dernier, en moyenne par jour (comparable même si le mois en cours n'est pas fini)
+  const moisA = (+moisC.slice(0, 4) - 1) + moisC.slice(4), duMoisA = tous.filter(([d]) => d.startsWith(moisA));
+  const hier = tous.at(-1);
+  $('#kpis').innerHTML = `
+    <div class="kpi"><span>Électricité en ${moisNom(moisC)}</span><b>${eur(r2(kMois * prix))}</b><small>${kw(kMois)} jusqu'au ${fr(dernier).slice(0, 5)}</small></div>
+    <div class="kpi"><span>Estimation pour tout le mois</span><b>~${eur0(estim * prix)}</b><small>~${kw(estim, 0)} avec la météo prévue</small></div>
+    <div class="kpi"><span>Dernier jour relevé (${fr(hier[0]).slice(0, 5)})</span><b>${kw(hier[1])}</b><small>${eur(hier[1] * prix)}${M && T[hier[0]] != null ? ` · ${deg(T[hier[0]])} dehors` : ''}</small></div>
+    <div class="kpi"><span>${an12.length >= 365 ? '12 derniers mois' : `Depuis le ${fr(an12[0][0])}`}</span><b>${eur0(k12 * prix + mois12 * ABO)}</b><small>${kw(k12, 0)}${ABO ? ` · dont abonnement ${eur0(mois12 * ABO)}` : ''}</small></div>`;
+  const faits = [];
+  if (M && T[hier[0]] != null) { const p = prevoir(M, T[hier[0]]), e = hier[1] - p;
+    faits.push(`Le ${jourNom(hier[0])}, vous avez consommé ${kw(hier[1])} pour ${deg(T[hier[0]])} dehors : c'est ${Math.abs(e) < M.sig * 0.5 ? 'conforme à ce que la météo laissait prévoir' : e > 0 ? `${kw(e)} de plus que prévu pour cette météo (${eur(e * prix)})` : `${kw(-e)} de moins que prévu pour cette météo (${eur(-e * prix)} économisés)`}.`) }
+  if (duMoisA.length && duMois.length) { const a = moyenne(duMoisA.map(x => x[1])), b = moyenne(duMois.map(x => x[1]));
+    faits.push(`${moisNom(moisC)} : ${kw(b)} par jour en moyenne, contre ${kw(a)} en ${moisNom(moisA)} (${b > a ? '+' : ''}${pct((b / a - 1) * 100)}).`) }
+  if (moy7p) faits.push(`Moyenne des 7 derniers jours : ${kw(moy7)} par jour, soit ${moy7 > moy7p ? '+' : ''}${pct((moy7 / moy7p - 1) * 100)} par rapport à la semaine précédente.`);
+  if (M) { const p16 = [...prevu].filter(d => d >= AJD).slice(0, 16); if (p16.length) { const froid = p16.reduce((a, d) => Tmin[d] < Tmin[a] ? d : a);
+    faits.push(`Journée la plus froide annoncée : ${jourNom(froid)} (minimale ${deg(Tmin[froid])}), environ ${kw(prevoir(M, T[froid]), 0)} soit ~${eur(prevoir(M, T[froid]) * prix)} ce jour-là.`) }
+    faits.push(`Chaque degré de moins dehors coûte environ ${eur(M.b * prix)} par jour quand il fait moins de ${deg(M.Tb)} en moyenne.`) }
+  $('#faits').innerHTML = faits.map(f => `<li>${esc(f)}</li>`).join('');
+
+  // ---------- 16 jours ----------
+  if (M) {
+    const passe = tous.slice(-14).map(([d, k]) => ({ v: k, color: 'var(--elec)', tick: fr(d).slice(0, 5), tip: `${jourNom(d)} : ${kw(k)} mesurés · ${eur(k * prix)}${T[d] != null ? ' · ' + deg(T[d]) : ''}` }));
+    const futurs = [...prevu].filter(d => d > dernier).slice(0, 17);
+    const fut = futurs.map(d => { const v = prevoir(M, T[d]); return { v, lo: Math.max(v - M.sig, 0), hi: v + M.sig, color: 'var(--prev)', tick: fr(d).slice(0, 5), tip: `${jourNom(d)} : ~${kw(v)} prévus (entre ${kw(Math.max(v - M.sig, 0), 0)} et ${kw(v + M.sig, 0)}) · ~${eur(v * prix)} · ${deg(T[d])}` } });
+    const tot = sum(fut.map(r => r.v));
+    $('#prevTxt').textContent = `D'après les prévisions météo de Trouville, environ ${kw(tot, 0)} soit ~${eur0(tot * prix)} sur les ${fut.length} prochains jours. La zone claire autour de chaque barre montre la marge habituelle (± ${kw(M.sig, 0)} par jour) : vos réglages de chauffage comptent autant que la météo.`;
+    $('#prevGraph').innerHTML = legende([['var(--elec)', 'Mesuré (14 derniers jours)'], ['var(--prev)', 'Prévu selon la météo'], ['var(--band)', 'Marge habituelle']]) + barres([...passe, ...fut], { H: 230, pasTick: 3 });
+    $('#prevTab').innerHTML = `<table><tr><th>Jour</th><th class="n">Min</th><th class="n">Moy.</th><th class="n">Max</th><th class="n">Conso prévue</th><th class="n">Coût</th></tr>${futurs.map(d => `<tr><td>${jourNom(d)}</td><td class="n">${deg(Tmin[d])}</td><td class="n">${deg(T[d])}</td><td class="n">${deg(Tmax[d])}</td><td class="n">~${kw(prevoir(M, T[d]))}</td><td class="n">~${eur(prevoir(M, T[d]) * prix)}</td></tr>`).join('')}</table>`;
+  } else $('#prevTxt').textContent = 'Prévision indisponible pour le moment (météo injoignable ou pas encore assez de relevés).';
+
+  // ---------- 12 mois (30 ans de météo) + simulateur ----------
+  const clim = await pClim;
+  let simuler = null;
+  if (M && clim) {
+    const parAn = {};   // parAn[année]["MM-JJ"] = T
+    clim.daily.time.forEach((d, i) => { const v = clim.daily.temperature_2m_mean[i]; if (v != null) (parAn[d.slice(0, 4)] ||= {})[d.slice(5)] = v });
+    const annees = Object.keys(parAn).filter(a => Object.keys(parAn[a]).length >= 365);
+    const jours = Array.from({ length: 365 }, (_, i) => addD(dernier, i + 1));
+    // matrice des températures : prévision réelle sur 16 jours, sinon chaque année passée
+    const mat = annees.map(a => jours.map(d => prevu.has(d) ? T[d] : (parAn[a][d.slice(5)] ?? parAn[a][d.slice(5) === '02-29' ? '02-28' : d.slice(5)])));
+    const moisF = [...new Set(jours.map(d => d.slice(0, 7)))].slice(0, 12);
+    const totaux = s => mat.map(row => { const t = {}; row.forEach((Tv, i) => { const m = jours[i].slice(0, 7); t[m] = (t[m] || 0) + prevoir(M, Tv, s) }); return t });
+    const base = totaux({});
+    const deja = m => m === moisC ? kMois : 0;
+    const stats = moisF.map(m => { const v = base.map(t => (t[m] || 0) + deja(m)); return { m, p10: quant(v, .1), p50: quant(v, .5), p90: quant(v, .9) } });
+    const an = base.map(t => sum(moisF.map(m => (t[m] || 0) + deja(m))));
+    const hiv = base.map(t => sum(moisF.filter(m => ['11', '12', '01', '02', '03'].includes(m.slice(5))).map(m => (t[m] || 0) + deja(m))));
+    $('#anneeTxt').textContent = `Pour chaque mois, la barre donne la consommation la plus probable ; la zone claire va d'un hiver doux à un hiver rigoureux (8 années sur 10 tombent dedans). Calcul : votre façon de consommer appliquée aux ${annees.length} derniers hivers de Trouville, avec les vraies prévisions pour les 16 prochains jours. Sur 12 mois : ~${eur0(quant(an, .5) * prix)} (entre ${eur0(quant(an, .1) * prix)} et ${eur0(quant(an, .9) * prix)})${ABO ? `, plus ${eur0(12 * ABO)} d'abonnement` : ''}. Novembre à mars : ~${eur0(quant(hiv, .5) * prix)}.`;
+    $('#anneeGraph').innerHTML = legende([['var(--prev)', 'Le plus probable'], ['var(--band)', 'Hiver doux ↔ hiver rigoureux']]) +
+      barres(stats.map(s => ({ v: s.p50 * prix, lo: s.p10 * prix, hi: s.p90 * prix, color: 'var(--prev)', tick: moisNom(s.m, true), tip: `${moisNom(s.m)} : ~${eur0(s.p50 * prix)} (de ${eur0(s.p10 * prix)} à ${eur0(s.p90 * prix)}) · ~${kw(s.p50, 0)}` })), { H: 230, unite: '€', pasTick: 1 });
+    $('#anneeTab').innerHTML = `<table><tr><th>Mois</th><th class="n">Hiver doux</th><th class="n">Le plus probable</th><th class="n">Hiver rigoureux</th><th class="n">kWh probables</th></tr>${stats.map(s => `<tr><td>${moisNom(s.m)}${s.m === moisC ? ' <span class="pill">en cours</span>' : ''}</td><td class="n">${eur0(s.p10 * prix)}</td><td class="n"><b>${eur0(s.p50 * prix)}</b></td><td class="n">${eur0(s.p90 * prix)}</td><td class="n">${kw(s.p50, 0)}</td></tr>`).join('')}</table>`;
+    const annuel = s => quant(totaux(s).map(t => sum(moisF.map(m => t[m] || 0))), .5);
+    const ref = annuel({});
+    simuler = () => {
+      const c = +$('#sConsigne').value, n = +$('#sNuit').value, a = +$('#sAbs').value, rid = $('#sRideaux').checked;
+      $('#vConsigne').textContent = String(c).replace('.', ','); $('#vNuit').textContent = n; $('#vAbs').textContent = a;
+      // nuit : la réduction ne vaut qu'environ 60 % des heures coupées (relance le matin) ; absence : hors-gel ≈ −75 % ce jour-là
+      const f = (1 - n / 24 * 0.6) * (1 - a / 7 * 0.75) * (rid ? 0.95 : 1);
+      const nv = annuel({ dTb: c, f }), gain = Math.max(ref - nv, 0);
+      $('#simRes').innerHTML = `<span class="sub">Économie estimée sur les 12 prochains mois</span><b>${eur0(gain * prix)}</b>
+        <div>soit ${kw(gain, 0)} et ${pct(ref ? gain / ref * 100 : 0)} de la facture.</div>
+        <div class="sub" style="margin-top:8px">Consommation sur 12 mois (hors abonnement) : ~${eur0(ref * prix)} → ~${eur0(nv * prix)}<br>Un mois de janvier : ~${eur0(quant(base.map(t => t[moisF.find(m => m.endsWith('-01'))] || 0), .5) * prix)} → ~${eur0(quant(totaux({ dTb: c, f }).map(t => t[moisF.find(m => m.endsWith('-01'))] || 0), .5) * prix)}</div>`;
+    };
+    ['#sConsigne', '#sNuit', '#sAbs', '#sRideaux'].forEach(s => $(s).addEventListener('input', simuler));
+    simuler();
+  } else { $('#anneeTxt').textContent = 'Projection indisponible pour le moment (météo injoignable).'; $('#simRes').textContent = 'Simulateur indisponible sans la météo.' }
+
+  // ---------- usages (courbe de charge) ----------
+  // demi-heure c (0 à 47) du jour d : clé de courbe.json (horodatée à la FIN de la mesure), heure de début, heure de fin
+  const demi = (d, c) => { const h = (c + 1) / 2, fin = String(Math.floor(h)).padStart(2, '0') + (h % 1 ? ':30' : ':00');
+    return [c === 47 ? addD(d, 1) + ' 00:00' : `${d} ${fin}`, String(Math.floor(c / 2)).padStart(2, '0') + (c % 2 ? ':30' : ':00'), c === 47 ? '24:00' : fin] };
+  if (dec) {
+    const jc = [...new Set(dec.pts.filter(p => p.d.slice(11) !== '00:00').map(p => p.d.slice(0, 10)))].sort();
+    const derniers = jc.slice(-7), sel = dec.pts.filter(p => derniers.includes(p.d.slice(0, 10)));
+    const e = k => sum(sel.map(p => p[k])) / 2000, nj = derniers.length;
+    const tot = e('w'), cuisson = Math.min(e('jour'), 0.8 * nj), ecs = e('ecs') + e('jour') - cuisson, frigo = Math.min(e('fond'), 0.5 * nj);
+    const postes = [['Chauffage électrique', e('chauf'), 'var(--chauf)'], ["Ballon d'eau chaude", ecs, 'var(--ecs)'], ['Cuisson (plaques, micro-ondes)', cuisson, 'var(--ecs)'], ['Veilles et petits appareils', e('fond') - frigo, 'var(--fond)'], ['Réfrigérateur', frigo, 'var(--fond)']];
+    const hChauf = sel.filter(p => p.chauf > dec.H * 0.8).length / 2 / nj;
+    $('#usagesTxt').textContent = `Le compteur mesure la puissance toutes les 30 minutes. Sur les ${nj} derniers jours mesurés (${fr(derniers[0])} au ${fr(derniers.at(-1))}) : ${kw(tot, 0)}. Le radiateur (~${(dec.H / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kW) a tourné à pleine puissance environ ${hChauf.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} h par jour.`;
+    $('#usages1').innerHTML = `<div class="scroll"><table><tr><th>Usage</th><th class="n">Par jour</th><th class="n">Part</th><th class="n">Coût / mois</th></tr>${postes.map(([n, k]) => `<tr><td>${n}</td><td class="n">${kw(k / nj)}</td><td class="n">${pct(k / tot * 100)}</td><td class="n">${eur0(k / nj * 30 * prix)}</td></tr>`).join('')}</table></div>`;
+    // journée type empilée
+    const prof = {}; sel.forEach(p => { const h = p.d.slice(11); (prof[h] ||= [0, 0, 0]); prof[h][0] += p.fond / nj; prof[h][1] += p.chauf / nj; prof[h][2] += (p.ecs + p.jour) / nj });
+    const heures = Object.keys(prof).sort((a, b) => (a === '00:00') - (b === '00:00') || a.localeCompare(b));
+    const W = 880, Hh = 220, B = Hh - 22, max = Math.max(...heures.map(h => sum(prof[h]))) * 1.1, bw = (W - 44) / heures.length, cols = ['var(--fond)', 'var(--chauf)', 'var(--ecs)'], noms = ['Fond permanent', 'Chauffage', 'Ballon et cuisson'];
+    let g = [0, 500, 1000, 1500, 2000, 2500].filter(v => v <= max).map(v => { const y = B - v / max * (B - 10); return `<line x1="44" x2="${W}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="38" y="${y + 4}" text-anchor="end">${v}</text>` }).join('') + '<text x="0" y="10">W</text>';
+    heures.forEach((h, i) => { let y = B; const x = 48 + i * bw; prof[h].forEach((v, k) => { if (v < 1) return; const hh = v / max * (B - 10); y -= hh;
+      g += `<rect x="${x}" y="${y}" width="${bw - 2}" height="${Math.max(hh - 1, .5)}" fill="${cols[k]}"${tip(`Demi-heure finissant à ${h} : ${noms.map((n, j) => `${n} ${Math.round(prof[h][j])} W`).join(' · ')}`)}/>` });
+      if (i % 4 === 3) g += `<text x="${x + bw / 2}" y="${Hh - 4}" text-anchor="middle">${h.slice(0, 2)} h</text>` });
+    $('#usages2').innerHTML = `<h3>Une journée type (moyenne des ${nj} derniers jours)</h3>` + legende(noms.map((n, k) => [cols[k], n])) + `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Puissance moyenne par demi-heure">${g}</svg>`;
+    // carte de chaleur : 28 derniers jours
+    const jh = jc.slice(-28), cw = (W - 70) / 48, ch = 16;
+    let hm = '';
+    jh.forEach((d, r) => { hm += `<text x="0" y="${r * ch + 12}">${fr(d).slice(0, 5)}</text>`;
+      for (let c = 0; c < 48; c++) { const [key, , hh] = demi(d, c); const v = C[key];
+        if (v == null) continue; const t = Math.min(v / 2800, 1);
+        hm += `<rect x="${70 + c * cw}" y="${r * ch}" width="${cw - 1}" height="${ch - 2}" rx="2" fill="color-mix(in oklab, var(--elec) ${Math.round(6 + t * 94)}%, var(--seq0))"${tip(`${fr(d)} ${hh} : ${v} W`)}/>` } });
+    for (let h = 0; h <= 21; h += 3) hm += `<text x="${70 + (h * 2) * cw}" y="${jh.length * ch + 13}">${h} h</text>`;
+    $('#usages3').innerHTML = `<h3>Puissance demi-heure par demi-heure</h3><p class="sub">Clair : radiateur coupé. Foncé : radiateur, ballon et cuisson en même temps (jusqu'à ${Math.max(...sel.map(p => p.w))} W).</p><div class="scroll"><svg viewBox="0 0 ${W} ${jh.length * ch + 18}" style="min-width:600px" role="img" aria-label="Carte de la puissance par demi-heure">${hm}</svg></div>`;
+    // une journée au choix, demi-heure par demi-heure
+    $('#usages4').innerHTML = `<h3>Ma consommation jour par jour, par demi-heure</h3><label class="sub">Journée : <select id="jourSel">${[...jc].reverse().map(d => `<option value="${d}">${jourNom(d)}</option>`).join('')}</select></label><p class="sub" id="jourTxt"></p><div id="jourGraph"></div>`;
+    const afficherJour = () => {
+      const d = $('#jourSel').value, rows = [];
+      for (let c = 0; c < 48; c++) { const [key, de, a] = demi(d, c), w = C[key], k = w == null ? 0 : w / 2000;
+        rows.push({ v: k, color: 'var(--elec)', tick: c % 2 ? '' : `${c / 2} h`, tip: w == null ? `${de}–${a} : pas de mesure` : `${de}–${a} : ${kw(k, 2)} · ${eur(k * prix)} (${w} W en moyenne)` }) }
+      const tot = sum(rows.map(r => r.v)), manque = rows.filter(r => r.tip.endsWith('pas de mesure')).length;
+      $('#jourTxt').textContent = `${kw(tot)} soit ${eur(tot * prix)} sur la journée${manque ? ` (${manque} demi-heure${manque > 1 ? 's' : ''} sans mesure)` : ''}. Survolez ou touchez une barre pour le détail.`;
+      $('#jourGraph').innerHTML = barres(rows, { H: 220, pasTick: 6, max: Math.max(.5, ...rows.map(r => r.v)) * 1.1 });
+    };
+    $('#jourSel').addEventListener('change', afficherJour);
+    afficherJour();
+  } else $('#usagesTxt').textContent = 'La courbe de charge (mesure toutes les 30 minutes) sera affichée dès qu\'elle aura été récupérée.';
+
+  // ---------- historique ----------
+  $('#histoTxt').textContent = `Relevés disponibles depuis le ${fr(premier)}. Enedis fournit jusqu'à 3 ans d'historique : il se complète automatiquement, un an de plus chaque matin, jusqu'à être complet.`;
+  const pasH = Math.max(1, Math.ceil(tous.length / 12));
+  $('#histoGraph').innerHTML = `<div class="scroll">${barres(tous.map(([d, k], i) => ({ v: k, color: 'var(--elec)', tick: tous.length > 120 ? (d.endsWith('-01') ? moisNom(d.slice(0, 7), true) : '') : fr(d).slice(0, 5), tip: `${jourNom(d)} : ${kw(k)} · ${eur(k * prix)}${T[d] != null ? ' · ' + deg(T[d]) : ''}` })), { H: 230, pasTick: tous.length > 120 ? 1 : pasH })}</div>`;
+  const parMois = {}; tous.forEach(([d, k]) => { const m = d.slice(0, 7); (parMois[m] ||= { k: 0, n: 0, t: [], p: 0, avant: 0 }); parMois[m].k += k; parMois[m].n++; if (d < debut) parMois[m].avant++; if (T[d] != null) { parMois[m].t.push(T[d]); if (M) parMois[m].p += prevoir(M, T[d]) } });
+  $('#histoTab').innerHTML = `<table><tr><th>Mois</th><th class="n">Jours</th><th class="n">kWh</th><th class="n">Coût</th><th class="n">kWh / jour</th><th class="n">Temp. moy.</th><th class="n">Indice sobriété</th><th class="n">vs an passé</th></tr>${Object.keys(parMois).sort().reverse().map(m => { const x = parMois[m], y = parMois[(+m.slice(0, 4) - 1) + m.slice(4)];
+    return `<tr><td>${moisNom(m)}</td><td class="n">${x.n}</td><td class="n">${kw(x.k, 0)}</td><td class="n">${eur0(x.k * prix)}</td><td class="n">${kw(x.k / x.n)}</td><td class="n">${x.t.length ? deg(moyenne(x.t)) : '—'}</td><td class="n">${M && x.p && x.t.length === x.n ? pct(x.k / x.p * 100) : '—'}</td><td class="n">${y ? `${x.k / x.n > y.k / y.n ? '+' : ''}${pct((x.k / x.n / (y.k / y.n) - 1) * 100)}` : '—'}</td></tr>` }).join('')}</table>`;
+  const parAn = {}; tous.forEach(([d, k]) => { const a = d.slice(0, 4); (parAn[a] ||= { k: 0, n: 0 }); parAn[a].k += k; parAn[a].n++ });
+  $('#anTab').innerHTML = `<table><tr><th>Année</th><th class="n">Jours relevés</th><th class="n">kWh</th><th class="n">Consommation</th><th class="n">Abonnement</th><th class="n">Total</th></tr>${Object.keys(parAn).sort().reverse().map(a => { const x = parAn[a], ab = x.n / 365 * 12 * ABO;
+    return `<tr><td>${a}</td><td class="n">${x.n}</td><td class="n">${kw(x.k, 0)}</td><td class="n">${eur0(x.k * prix)}</td><td class="n">${eur0(ab)}</td><td class="n"><b>${eur0(x.k * prix + ab)}</b></td></tr>` }).join('')}</table>`;
+
+  // ---------- sobriété hebdomadaire ----------
+  if (M) {
+    const sem = []; let s = [];
+    loc.filter(([d]) => T[d] != null).forEach(([d, k]) => { s.push([d, k, prevoir(M, T[d])]); if (s.length === 7) { sem.push(s); s = [] } });
+    if (s.length >= 4) sem.push(s);
+    $('#sobGraph').innerHTML = sem.length ? barres(sem.map(w => { const i = sum(w.map(x => x[1])) / sum(w.map(x => x[2])) * 100;
+      return { v: i, color: i <= 100 ? 'var(--fond)' : 'var(--prev)', tick: `${fr(w[0][0]).slice(0, 5)}`, tip: `Semaine du ${fr(w[0][0])} : ${kw(sum(w.map(x => x[1])), 0)} consommés pour ${kw(sum(w.map(x => x[2])), 0)} attendus → ${pct(i)}` } }), { H: 200, unite: '%', pasTick: 1, max: 150 }) +
+      legende([['var(--fond)', 'Moins que prévu pour la météo'], ['var(--prev)', 'Plus que prévu']]) : '<p class="sub">Disponible après une semaine de relevés.</p>';
+  }
+
+  // ---------- méthode ----------
+  $('#methodeTxt').innerHTML = `<p>Consommation : compteur Linky du logement, relevés journaliers et courbe au pas de 30 minutes transmis par Enedis (via Conso API), mis à jour chaque matin. Prix : ${prix.toLocaleString('fr-FR')} € TTC le kWh${ABO ? ` et abonnement de ${eur(ABO)} par mois` : ''} (tarif du contrat, à mettre à jour s'il change). Météo : Open-Meteo (prévisions à 16 jours, archives depuis ${anClim - 29}).</p>
+    ${M ? `<p>Modèle : au-dessous de ${deg(M.Tb)} de température moyenne extérieure, chaque degré en moins ajoute ${kw(M.b)} par jour ; hors chauffage, le logement consomme environ ${kw(M.a)} par jour. Ce modèle explique ${pct(M.r2 * 100)} des variations d'un jour à l'autre ; le reste dépend des réglages et de la présence. Il est recalculé chaque jour avec vos relevés.</p>` : ''}
+    <p>La répartition par usage est déduite de la forme de la courbe (le compteur ne mesure que le total) : fond permanent, palier du radiateur, puis ballon (la nuit) et cuisson (en journée). Ce sont des estimations.</p>`;
+}
+demarrer();
+
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest('[data-tip]'), el = $('#tip');
+  if (!t) { el.style.opacity = 0; return }
+  el.textContent = t.dataset.tip; el.style.opacity = 1;
+  el.style.left = Math.min(e.clientX + 12, innerWidth - 290) + 'px'; el.style.top = e.clientY + 14 + 'px';
+});
+document.addEventListener('focusin', e => { const t = e.target.closest('[data-tip]'); if (!t) return; const el = $('#tip'), r = t.getBoundingClientRect(); el.textContent = t.dataset.tip; el.style.opacity = 1; el.style.left = Math.min(r.left, innerWidth - 290) + 'px'; el.style.top = r.bottom + 6 + 'px' });
+document.addEventListener('focusout', () => $('#tip').style.opacity = 0);
+</script>
+</body>
+</html>
