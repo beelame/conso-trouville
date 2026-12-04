@@ -180,6 +180,7 @@ async function demarrer() {
   try { C = await getJSON('courbe.json') } catch (e) {}
   const prix = D.prixKwh, debut = D.debut;
   const tous = Object.entries(D.conso).sort();
+  if (!tous.length) { $('#entete').textContent = 'En attente des premiers relevés Linky (mise à jour chaque matin).'; return }
   const loc = tous.slice(-365);
   const dernier = tous.at(-1)[0];
   $('#entete').textContent = `Propriétaire occupant · relevés Linky jusqu'au ${fr(dernier)} · ${prix.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} € TTC le kWh${ABO ? ` + abonnement ${eur(ABO)} par mois` : ''} · mise à jour le ${fr(D.maj)}`;
