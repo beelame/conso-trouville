@@ -294,7 +294,7 @@ async function demarrer() {
       ['Chauffage : pompe à chaleur + radiateur d\'appoint', chauf, 'var(--chauf)', 'ce qui dépasse la consommation des jours d\'été'],
       ['Ballon thermodynamique (relance de 22 h)', b, 'var(--ecs)', 'la hausse au passage en heures creuses'],
       ['Fond permanent : 7 imprimantes 3D, informatique, Freebox, VMC, réfrigérateur, absorbeur d\'humidité', fond, 'var(--fond)', 'les jours d\'été les plus sobres'],
-      ['Usages ponctuels : lave-linge, sèche-linge, lave-vaisselle, cuisson, éclairage, impressions longues', ponct, 'var(--prev)', 'le reste']];
+      ['Usages ponctuels : cuisson (plaques à induction, four, micro-ondes, grille-pain, cafetière), lave-linge, sèche-linge, lave-vaisselle, éclairage', ponct, 'var(--prev)', 'le reste']];
     $('#usagesTxt').textContent = `Le compteur ne mesure que le total, toutes les 30 minutes : ces parts sont des estimations. Sur les ${nj} derniers jours mesurés (${fr(derniers[0])} au ${fr(derniers.at(-1))}) : ${kw(tot, 0)}, dont ${pct(sum(sel.filter(([k]) => estHC(k)).map(x => x[1])) / 2000 / tot * 100)} en heures creuses ; coût réel au tarif HC/HP : ${eur(sum(sel.map(([k, w]) => w / 2000 * (estHC(k) ? PRIX_HC : PRIX_HP))))}. Référence hors chauffage : ${kw(horsChauf)} par jour, mesurée sur ${ete.length} jours d'été.`;
     $('#usages1').innerHTML = `<div class="scroll"><table><tr><th>Usage</th><th class="n">Par jour</th><th class="n">Part</th><th class="n">Coût / mois</th><th>Estimé à partir de</th></tr>${postes.map(([n, k, , m]) => `<tr><td style="white-space:normal">${n}</td><td class="n">${kw(k / nj)}</td><td class="n">${pct(k / tot * 100)}</td><td class="n">${eur0(k / nj * 30 * prix)}</td><td class="sub" style="white-space:normal">${m}</td></tr>`).join('')}</table></div>
       <h3>Repères par appareil (ordres de grandeur, pas des mesures)</h3><div class="scroll"><table><tr><th>Appareil</th><th>Puissance typique</th><th class="n">Par jour d'usage</th></tr>${[
@@ -305,7 +305,7 @@ async function demarrer() {
         ['Absorbeur d\'humidité', '0,2 à 0,4 kW', '2 à 6 kWh s\'il tourne en continu'], ['PC fixe + 2 écrans', '0,15 à 0,4 kW', '1 à 3 kWh'],
         ['PC portables (2 ou 3)', '0,03 à 0,06 kW chacun', '0,2 à 0,4 kWh chacun'], ['Freebox', '0,01 à 0,03 kW', '0,3 à 0,6 kWh'],
         ['VMC', '0,02 à 0,05 kW', '0,5 à 1 kWh'], ['Réfrigérateur', '0,1 kW par intermittence', '0,5 à 1 kWh'],
-        ['Lave-linge', '2 kW (chauffe)', '0,5 à 1 kWh par cycle'], ['Sèche-linge', '2 à 2,5 kW', '2 à 4 kWh par cycle'], ['Lave-vaisselle', '2 kW (chauffe)', '1 à 1,5 kWh par cycle']
+        ['Lave-linge', '2 kW (chauffe)', '0,5 à 1 kWh par cycle'], ['Sèche-linge', '2 à 2,5 kW', '2 à 4 kWh par cycle'], ['Lave-vaisselle', '2 kW (chauffe)', '1 à 1,5 kWh par cycle'], ['Plaques à induction', '1 à 3,5 kW par foyer (jusqu’à 7 kW en tout)', '0,5 à 1,5 kWh par repas'], ['Four', '2 à 3 kW', '1 à 1,5 kWh par cuisson d’une heure'], ['Micro-ondes', '0,8 à 1,2 kW', '0,1 à 0,3 kWh'], ['Grille-pain', '0,8 à 1 kW', 'environ 0,05 kWh'], ['Cafetière', '0,8 à 1,5 kW', '0,1 à 0,3 kWh (plus si plaque maintenue au chaud)']
       ].map(([a, w, j]) => `<tr><td>${a}</td><td style="white-space:normal">${w}</td><td class="n" style="white-space:normal">${j}</td></tr>`).join('')}</table></div>`;
     // journée type : puissance moyenne par demi-heure, heures creuses en vert
     const prof = {}; sel.forEach(([k, w]) => { const h = k.slice(11); (prof[h] ||= []).push(w) });
