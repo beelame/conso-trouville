@@ -96,7 +96,10 @@ select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid 
 </main>
 <script>
 const LAT = 49.37, LON = 0.08;   // Trouville-sur-Mer
-const ABO = 0;   // abonnement en € TTC par mois (à mettre à jour si le tarif change)
+// Tarif bleu EDF, option Heures creuses 22 h–6 h, 15 kVA, prix au 01/08/2026 (à mettre à jour si le tarif change)
+const ABO = 27.40;   // abonnement TTC par mois (20,38 € HT + CTA, TVA 20 %)
+const PRIX_HC = 0.1589, PRIX_HP = 0.2142;   // € TTC le kWh, accise comprise
+const estHC = k => { const h = k.slice(11); return h > '22:00' || h <= '06:00' };   // clé = fin de la demi-heure
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const r2 = x => Math.round(x * 100) / 100;
@@ -183,7 +186,7 @@ async function demarrer() {
   if (!tous.length) { $('#entete').textContent = 'En attente des premiers relevés Linky (mise à jour chaque matin).'; return }
   const loc = tous.slice(-365);
   const dernier = tous.at(-1)[0];
-  $('#entete').textContent = `Propriétaire occupant · relevés Linky jusqu'au ${fr(dernier)} · ${prix.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} € TTC le kWh${ABO ? ` + abonnement ${eur(ABO)} par mois` : ''} · mise à jour le ${fr(D.maj)}`;
+  $('#entete').textContent = `Propriétaire occupant · relevés Linky jusqu'au ${fr(dernier)} · ${prix.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} € TTC le kWh en moyenne (HC ${PRIX_HC.toLocaleString('fr-FR')} € · HP ${PRIX_HP.toLocaleString('fr-FR')} €)${ABO ? ` + abonnement ${eur(ABO)} par mois` : ''} · mise à jour le ${fr(D.maj)}`;
 
   // ---------- météo ----------
   const T = {}, Tmin = {}, Tmax = {}, prevu = new Set();
@@ -298,7 +301,7 @@ async function demarrer() {
     const tot = e('w'), cuisson = Math.min(e('jour'), 0.8 * nj), ecs = e('ecs') + e('jour') - cuisson, frigo = Math.min(e('fond'), 0.5 * nj);
     const postes = [['Chauffage électrique', e('chauf'), 'var(--chauf)'], ["Ballon d'eau chaude", ecs, 'var(--ecs)'], ['Cuisson (plaques, micro-ondes)', cuisson, 'var(--ecs)'], ['Veilles et petits appareils', e('fond') - frigo, 'var(--fond)'], ['Réfrigérateur', frigo, 'var(--fond)']];
     const hChauf = sel.filter(p => p.chauf > dec.H * 0.8).length / 2 / nj;
-    $('#usagesTxt').textContent = `Le compteur mesure la puissance toutes les 30 minutes. Sur les ${nj} derniers jours mesurés (${fr(derniers[0])} au ${fr(derniers.at(-1))}) : ${kw(tot, 0)}. Le radiateur (~${(dec.H / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kW) a tourné à pleine puissance environ ${hChauf.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} h par jour.`;
+    $('#usagesTxt').textContent = `Le compteur mesure la puissance toutes les 30 minutes. Sur les ${nj} derniers jours mesurés (${fr(derniers[0])} au ${fr(derniers.at(-1))}) : ${kw(tot, 0)}. Le radiateur (~${(dec.H / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kW) a tourné à pleine puissance environ ${hChauf.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} h par jour. Heures creuses (22 h–6 h) : ${pct(sum(sel.filter(p => estHC(p.d)).map(p => p.w)) / sum(sel.map(p => p.w)) * 100)} de la consommation ; coût réel au tarif HC/HP : ${eur(sum(sel.map(p => p.w / 2000 * (estHC(p.d) ? PRIX_HC : PRIX_HP))))} sur ces ${nj} jours.`;
     $('#usages1').innerHTML = `<div class="scroll"><table><tr><th>Usage</th><th class="n">Par jour</th><th class="n">Part</th><th class="n">Coût / mois</th></tr>${postes.map(([n, k]) => `<tr><td>${n}</td><td class="n">${kw(k / nj)}</td><td class="n">${pct(k / tot * 100)}</td><td class="n">${eur0(k / nj * 30 * prix)}</td></tr>`).join('')}</table></div>`;
     // journée type empilée
     const prof = {}; sel.forEach(p => { const h = p.d.slice(11); (prof[h] ||= [0, 0, 0]); prof[h][0] += p.fond / nj; prof[h][1] += p.chauf / nj; prof[h][2] += (p.ecs + p.jour) / nj });
